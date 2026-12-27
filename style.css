@@ -1,0 +1,26 @@
+:root{--wine:#4a0f1c;--wine2:#6b1c2c;--pink:#f5cdd2;--mist:#edf0f2;--hot:#ff5a36;--soft:#75434d}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#fff;color:var(--wine);font:18px/1.6 "IBM Plex Sans Hebrew","Segoe UI",Arial,sans-serif}
+h1,h2,.logo,.big{font-family:"Noto Serif Hebrew","David Libre",serif;font-weight:600;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(42px,6vw,80px);margin:0 0 20px}h2{font-size:clamp(30px,4.2vw,50px);margin:0 0 18px}h3{font-size:20px;margin:0 0 6px}p{margin:0 0 14px;max-width:58ch}a{color:inherit;text-underline-offset:4px}
+.in{max-width:1180px;margin:auto;padding:0 24px}
+header{background:var(--pink)}header .in{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 20px;padding-block:16px}.logo{font-size:25px;text-decoration:none}nav{display:flex;gap:22px;font-size:17px}
+.btn{display:inline-block;background:var(--hot);color:var(--wine);padding:14px 28px;border-radius:99px;text-decoration:none;font-weight:600;margin-top:10px;transition:background .2s}.btn:hover{background:#ff7a5c}
+:focus-visible{outline:3px solid #1f4fd8;outline-offset:3px}
+.hero{display:grid;grid-template-columns:1fr 1.05fr;background:var(--pink)}
+.say{padding:clamp(30px,6vw,84px) max(24px,calc((100vw - 1180px)/2 + 24px)) 56px 40px;align-self:center}.say p{font-size:21px;max-width:29em}
+.room{background:linear-gradient(112deg,transparent 18%,#ffffff17 18% 34%,transparent 34% 39%,#ffffff17 39% 55%,transparent 55%),var(--wine);color:#fff;padding:32px 28px 24px;display:flex;flex-direction:column;justify-content:center}
+.mats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;max-width:560px;width:100%;margin:auto}
+.mat{appearance:none;border:0;background:none;padding:0;cursor:pointer;border-radius:10px;display:block}.mat svg{display:block;width:100%;overflow:visible}
+.bed{fill:transparent;stroke:#d99aa5;stroke-width:1.5;stroke-dasharray:5 5;transition:fill .5s}.who{opacity:0;transform:translateY(14px);transition:opacity .45s,transform .55s cubic-bezier(.2,.8,.3,1)}
+.mat[aria-pressed=true] .bed{fill:var(--c);stroke:none}.mat[aria-pressed=true] .who{opacity:1;transform:none}.mat:hover .bed{stroke:#fff}
+.tally{max-width:560px;width:100%;margin:20px auto 0;min-height:5.2em}.tally .big{font-size:30px;display:block}.tally span{color:#f5cdd2}
+section{padding:clamp(52px,8vw,100px) 0}.mist{background:var(--mist)}.dark{background:var(--wine);color:#fff}
+.steps{display:grid;grid-template-columns:1.5fr 1fr;gap:28px 72px}.steps p{margin:0}.step{padding-bottom:26px}.lead h3{font:600 30px/1.15 "Noto Serif Hebrew",serif}.lead p{font-size:20px}.price{font-weight:600;margin-top:8px!important}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:32px 72px}
+.calc label{display:grid;grid-template-columns:1fr 120px;gap:12px;align-items:center;padding:10px 0}input{font:inherit;width:100%;padding:10px 14px;border:1.5px solid #a9767f;border-radius:10px;color:inherit;background:#fff}
+#out{align-self:center;font-size:20px}#out b{display:block;font:600 clamp(52px,8vw,92px)/1 "Noto Serif Hebrew",serif;margin-bottom:14px}
+.report{background:#fff;color:var(--wine);border-radius:18px;padding:28px}.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0 22px}.bar{display:flex;flex-direction:column;gap:4px;text-align:center;font-size:15px}.bar i{height:9px;border-radius:5px;background:#eadde0}.bar i.on{background:var(--wine2)}
+.soft,footer{color:var(--soft);font-size:16px}footer{padding:28px 0;background:var(--pink);color:var(--wine)}
+article{padding:clamp(40px,7vw,84px) 0}article .in{max-width:820px}article h2{margin-top:44px;font-size:30px}ul{padding-inline-start:22px}li{margin-bottom:6px}table{border-collapse:collapse;width:100%;margin:18px 0}td,th{border-bottom:1px solid #dcc3c8;padding:10px 4px;text-align:start}
+@media(max-width:820px){.hero,.two,.steps{grid-template-columns:1fr}.say{padding:26px 24px 36px}.room{padding:26px 20px 20px}.mats{gap:9px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
