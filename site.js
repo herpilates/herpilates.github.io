@@ -1,6 +1,30 @@
-// Public contact link, e.g. "https://wa.me/9725..." or "mailto:...". Empty = buttons lead to the calculator.
-const CONTACT = "mailto:herpilates.il@gmail.com?subject=%D7%A8%D7%95%D7%A6%D7%94%20%D7%9C%D7%A4%D7%AA%D7%95%D7%97%20%D7%A7%D7%91%D7%95%D7%A6%D7%AA%20%D7%A4%D7%99%D7%9C%D7%90%D7%98%D7%99%D7%A1";
-if (CONTACT) document.querySelectorAll('[data-contact]').forEach(a => { a.href = CONTACT; a.textContent = 'בואי נדבר על הקבוצה שלך'; });
+// Contact pop-up. Sends to the brand's Google Form; the reply from Google can't be read, so email stays on offer.
+const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSeZG4cLSzqzYRUFzKEo9UUBHTK6SHUEeTzBdt-mbOUR-RZnaA/formResponse', FIELD = 'entry.1275015651', MAIL = 'herpilates.il@gmail.com';
+const talk = document.getElementById('talk'), lead = document.getElementById('lead'), sent = document.getElementById('sent');
+if (talk && talk.showModal) {
+  document.querySelectorAll('[data-contact]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); lead.hidden = false; sent.hidden = true; talk.showModal(); }));
+  talk.querySelector('.x').onclick = () => talk.close();
+  talk.addEventListener('click', e => { if (e.target === talk) talk.close(); });
+  lead.onsubmit = async e => {
+    e.preventDefault();
+    const d = new FormData(lead), btn = lead.querySelector('.btn');
+    if (d.get('website')) return talk.close();
+    const text = `שם: ${d.get('name')}\nקשר: ${d.get('reach')}\nמצב: ${d.get('stage')}\nהודעה: ${d.get('note') || '-'}\nעמוד: ${location.pathname}`;
+    btn.disabled = true; btn.textContent = 'שולחת...';
+    let ok = true;
+    try { await fetch(FORM, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ [FIELD]: text }) }); } catch { ok = false; }
+    btn.disabled = false; btn.textContent = 'שליחה';
+    const mail = `<a href="mailto:${MAIL}?body=${encodeURIComponent(text)}" dir="ltr">${MAIL}</a>`;
+    sent.innerHTML = ok ? `<h2>תודה, קיבלנו.</h2><p>נחזור אלייך בפרטים שהשארת. רוצה להוסיף משהו? ${mail}</p>` : `<h2>השליחה לא הצליחה.</h2><p>כתבי לנו ישירות: ${mail}</p>`;
+    lead.hidden = ok; sent.hidden = false; if (ok) lead.reset();
+  };
+}
+
+// Copy button on ready-made messages.
+document.querySelectorAll('.msg').forEach(m => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = 'העתקה'; m.append(b);
+  b.onclick = async () => { try { await navigator.clipboard.writeText(m.querySelector('p').textContent); b.textContent = 'הועתק'; } catch { b.textContent = 'סמני והעתיקי'; } setTimeout(() => b.textContent = 'העתקה', 2000); };
+});
 
 // The room: tap a mat to fill or empty a place. Six filled places = the group opens.
 const mats = [...document.querySelectorAll('.mat')], tally = document.getElementById('tally');
