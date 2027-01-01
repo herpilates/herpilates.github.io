@@ -105,15 +105,62 @@ if (box) {
   draw();
 }
 
-// Invitation maker.
+// The invitation text, shared by the invitation maker and the launch plan.
+const OPEN = { friends: 'היי, אני פותחת קבוצת פילאטיס מזרן קטנה למתחילות, וחשבתי עלייך.', office: 'היי, רוצה לפתוח קבוצת פילאטיס מזרן לעובדות הבניין.', parents: 'היי, פותחת קבוצת פילאטיס מזרן להורים מהאזור.', hood: 'היי שכנות, פותחת קבוצת פילאטיס מזרן קטנה ליד הבית.' };
+const inviteText = (d, n) => `${OPEN[d.who]}\n\nיום ${d.day}${d.time ? ' ב־' + d.time : ''}${d.place.trim() ? ', ' + d.place.trim() : ''}\n${d.price ? d.price + ' ₪ לשיעור' : 'מחיר: יתעדכן'}${d.max ? ', עד ' + d.max + ' משתתפות' : ''}\n\nהקבוצה עוד לא סגורה. היא נפתחת כש${n === 1 ? 'תהיה נרשמת אחת' : 'יהיו ' + n + ' נרשמות'}.\nהשעה והמחיר מתאימים לך? כתבי לי ״כן״, ואעדכן ברגע שנפתחת.`;
 const inv = document.getElementById('inv');
 if (inv) {
-  const OPEN = { friends: 'היי, אני פותחת קבוצת פילאטיס מזרן קטנה למתחילות, וחשבתי עלייך.', office: 'היי, רוצה לפתוח קבוצת פילאטיס מזרן לעובדות הבניין.', parents: 'היי, פותחת קבוצת פילאטיס מזרן להורים מהאזור.', hood: 'היי שכנות, פותחת קבוצת פילאטיס מזרן קטנה ליד הבית.' };
   const make = () => {
-    const d = Object.fromEntries(new FormData(inv)), n = +d.min || 6;
-    const t = `${OPEN[d.who]}\n\nיום ${d.day}${d.time ? ' ב־' + d.time : ''}${d.place.trim() ? ', ' + d.place.trim() : ''}\n${d.price ? d.price + ' ₪ לשיעור' : 'מחיר: יתעדכן'}${d.max ? ', עד ' + d.max + ' משתתפות' : ''}\n\nהקבוצה עוד לא סגורה. היא נפתחת כש${n === 1 ? 'תהיה נרשמת אחת' : 'יהיו ' + n + ' נרשמות'}.\nהשעה והמחיר מתאימים לך? כתבי לי ״כן״, ואעדכן ברגע שנפתחת.`;
+    const d = Object.fromEntries(new FormData(inv)), t = inviteText(d, +d.min || 6);
     document.querySelector('#invout p').textContent = t;
     document.getElementById('wa').href = 'https://wa.me/?text=' + encodeURIComponent(t);
   };
   inv.oninput = make; inv.onsubmit = e => e.preventDefault(); make();
+}
+
+// Launch plan: counts back from the first class. Demand first, then payment, then the room.
+const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'], MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+const esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+function launchPlan(d, today) {
+  const num = k => Math.max(0, +d[k] || 0), x = { price: num('price'), places: Math.max(1, Math.floor(num('places'))), room: num('room'), pay: num('pay'), vat: num('vat'), fee: 1.5 };
+  const r = need(x), first = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7 * (+d.weeks || 3));
+  while (first.getDay() !== DAYS.indexOf(d.day)) first.setDate(first.getDate() + 1);
+  // A deadline never lands on Shabbat: it moves to the Friday before.
+  const at = n => { const t = new Date(first); t.setDate(t.getDate() + n); if (t.getDay() === 6) t.setDate(t.getDate() - 1); return `יום ${DAYS[t.getDay()]}, ${t.getDate()} ב${MONTHS[t.getMonth()]}`; };
+  if (!r.min || !r.fits) {
+    const keep = 1 / (1 + x.vat / 100) - x.fee / 100;
+    return { ok: false, price: Math.ceil(r.cost / x.places / keep), room: Math.floor(x.places * Math.max(0, r.net) - x.pay), x, r };
+  }
+  const some = Math.min(3, r.min), women = n => n === 1 ? 'מתאמנת אחת' : n + ' מתאמנות';
+  return { ok: true, x, r, women, head: `יום ${d.day}${d.time ? ' ב־' + d.time : ''}`, first: at(0), invite: inviteText({ ...d, place: d.place || '', max: x.places, price: x.price }, r.min), steps: [
+    [at(-11), 'רשימה של עשרים נשים מהקהל, ושני מקומות אפשריים. בלי להתחייב לחדר.', ''],
+    [at(-7), 'ההזמנה נשלחה, ואת יודעת מי אישרה גם שעה וגם מחיר.', some === 1 ? 'יש לפחות אישור אחד' : `לפחות ${some} אישרו`],
+    [at(-3), 'קישור לתשלום, מדיניות ביטול וביטוח. סוגרים חדר רק אחרי התשלומים.', r.min === 1 ? 'מתאמנת אחת שילמה' : r.min + ' שילמו'],
+    [at(-1), 'תזכורת עם שעה, כתובת ומה להביא.', ''],
+    [at(0), 'השיעור הראשון. בסוף אומרים מתי השני, ושולחים קישור באותו ערב.', ''],
+    [at(7), 'השיעור השני. בודקים מי חזרה, וכותבים למי שלא.', 'לפחות חצי נרשמו שוב']] };
+}
+const pl = document.getElementById('pl');
+if (pl) {
+  const out = document.getElementById('plout'); let p, note;
+  const talkAbout = () => { lead.hidden = false; sent.hidden = true; lead.note.value = note; talk.showModal(); };
+  const draw = () => {
+    const d = Object.fromEntries(new FormData(pl)); p = launchPlan(d, new Date());
+    const who = pl.elements.who.selectedOptions[0].textContent, where = d.place.trim();
+    const base = `${who}, יום ${d.day}${d.time ? ' ב־' + d.time : ''}${where ? ', ' + where : ''}. ${p.x.price} ₪ לשיעור, ${p.x.places} מקומות, חדר ב־${p.x.room} ₪.`;
+    if (!p.ok) {
+      note = `בניתי תוכנית: ${base} המספרים עוד לא מכסים את השיעור.`;
+      out.innerHTML = `<div class="note"><h2>במספרים האלה כדאי לחכות עם הפתיחה</h2><p>גם קבוצה מלאה לא מכסה את החדר ואת השכר שלך. מה אפשר לשנות:</p><ul><li>מחיר של ${p.price} ₪ לשיעור, באותו חדר.</li>${p.room > 0 ? `<li>חדר שעולה עד ${p.room} ₪ לשיעור, באותו מחיר.</li>` : ''}<li>מקום עם יותר מזרנים, או שכר נמוך יותר בחודש הראשון.</li></ul></div><button type="button" class="btn" id="plask">רוצה שנמצא יחד פתרון?</button>`;
+    } else {
+      note = `בניתי תוכנית: ${base} צריך לפחות ${p.women(p.r.min)}. שיעור ראשון: ${p.first}.`;
+      out.innerHTML = `<div class="launch"><h2>${p.head}</h2><p><b>שיעור ראשון: ${p.first}.</b></p><p>צריך לפחות ${p.women(p.r.min)} כדי לכסות את החדר ואת השכר שלך. בקבוצה מלאה יישארו לך כ־${Math.round(p.r.full)} ₪ אחרי החדר.</p><ol>${p.steps.map(s => `<li><b>${s[0]}</b><span>${s[1]}</span>${s[2] ? `<span class="go">ממשיכים אם: ${s[2]}</span>` : ''}</li>`).join('')}</ol></div><h3>ההזמנה לשליחה</h3><div class="msg"><p style="white-space:pre-line">${esc(p.invite)}</p><a href="https://wa.me/?text=${encodeURIComponent(p.invite)}" target="_blank" rel="noopener">פתיחה בוואטסאפ</a></div><div class="acts"><button type="button" class="btn" id="plask">רוצה שנבצע אותה איתך?</button><button type="button" class="plain" id="plcopy">העתקת התוכנית</button><button type="button" class="plain" id="plprint">הדפסה</button></div><p class="soft">על ההקמה משלמים 490 ₪, רק אחרי ששש מתאמנות שילמו לך.</p>`;
+      document.getElementById('plprint').onclick = () => print();
+      document.getElementById('plcopy').onclick = async e => {
+        const b = e.currentTarget, text = `${base}\nשיעור ראשון: ${p.first}. מינימום: ${p.women(p.r.min)}.\n\n${p.steps.map(s => `${s[0]}: ${s[1]}${s[2] ? ' ממשיכים אם: ' + s[2] + '.' : ''}`).join('\n')}\n\nההזמנה:\n${p.invite}`;
+        try { await navigator.clipboard.writeText(text); b.textContent = 'הועתק'; } catch { b.textContent = 'ההעתקה לא הצליחה'; } setTimeout(() => b.textContent = 'העתקת התוכנית', 2000);
+      };
+    }
+    document.getElementById('plask').onclick = talkAbout;
+  };
+  pl.oninput = draw; pl.onsubmit = e => e.preventDefault(); draw();
 }
